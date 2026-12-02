@@ -594,7 +594,10 @@ def test_dependency_schedule_covers_each_declared_edge_and_next_major_probe():
         "if: github.event_name == 'workflow_dispatch' && "
         "steps.candidate.outputs.available == 'false'" in workflow
     )
-    assert "::notice::No qualifying scikit-image 1.x prerelease; compatibility was not tested." in workflow
+    assert (
+        "::notice::No qualifying scikit-image 1.x prerelease; compatibility was not tested."
+        in workflow
+    )
     assert 'if [[ "$status" -ne 0 && "$status" -ne 3 ]]; then' in workflow
     assert 'exit "$status"' in workflow
     assert "continue-on-error" not in workflow
