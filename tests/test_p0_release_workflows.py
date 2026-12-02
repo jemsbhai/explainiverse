@@ -580,7 +580,7 @@ def test_dependency_schedule_covers_each_declared_edge_and_next_major_probe():
         "if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'"
         in workflow
     )
-    assert "scikit-image 1.x prerelease availability (blocking monitor)" in workflow
+    assert "scikit-image 1.x prerelease availability monitor" in workflow
     assert "scikit-image 1.x prerelease source-compatibility probe" in workflow
     assert "select_dependency_prerelease.py" in workflow
     assert "--current-major 0" in workflow
@@ -589,7 +589,18 @@ def test_dependency_schedule_covers_each_declared_edge_and_next_major_probe():
     assert "pypi_last_serial" in workflow
     assert 'else "blocked-no-candidate"' in workflow
     assert 'else "discovery-error"' in workflow
-    assert "Fail closed while no candidate exists" in workflow
+    assert "Fail manual verification while no candidate exists" in workflow
+    assert (
+        "if: github.event_name == 'workflow_dispatch' && "
+        "steps.candidate.outputs.available == 'false'" in workflow
+    )
+    assert (
+        "::notice::No qualifying scikit-image 1.x prerelease; compatibility was not tested."
+        in workflow
+    )
+    assert 'if [[ "$status" -ne 0 && "$status" -ne 3 ]]; then' in workflow
+    assert 'exit "$status"' in workflow
+    assert "continue-on-error" not in workflow
     assert "absence is blocked, not a successful probe" in workflow
     assert "needs.scikit-image-next-major-discovery.result == 'success'" in workflow
     assert "needs.scikit-image-next-major-discovery.outputs.available == 'true'" in workflow
