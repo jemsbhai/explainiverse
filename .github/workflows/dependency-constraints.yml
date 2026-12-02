@@ -102,7 +102,7 @@ jobs:
         run: python -m pytest --strict-config --strict-markers -m "not quantus_reference" $TEST_TARGETS
 
   scikit-image-next-major-discovery:
-    name: scikit-image 1.x prerelease availability (blocking monitor)
+    name: scikit-image 1.x prerelease availability monitor
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -146,6 +146,7 @@ jobs:
           set -e
           if [[ "$status" -eq 3 ]]; then
             echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No qualifying scikit-image 1.x prerelease; compatibility was not tested."
             echo "No non-yanked scikit-image 1.x prerelease exists; the <1.0 bound remains blocked from widening." >> "$GITHUB_STEP_SUMMARY"
             candidate=""
           elif [[ "$status" -eq 0 ]]; then
@@ -215,8 +216,10 @@ jobs:
           if-no-files-found: error
           retention-days: 180
 
-      - name: Fail closed while no candidate exists
-        if: steps.candidate.outputs.available != 'true'
+      # Missing upstream releases are normal for the scheduled monitor, but not
+      # for a manual verification. Discovery errors still fail on either event.
+      - name: Fail manual verification while no candidate exists
+        if: github.event_name == 'workflow_dispatch' && steps.candidate.outputs.available == 'false'
         run: |
           echo "No source-compatibility probe can run; absence is blocked, not a successful probe." >&2
           exit 1
